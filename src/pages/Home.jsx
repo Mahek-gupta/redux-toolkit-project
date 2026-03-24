@@ -1,116 +1,94 @@
-import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { addToCart } from '../features/products/productSlice';
-import { Link } from 'react-router-dom';
+
+
+import React, { useEffect } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { Link } from "react-router-dom";
+// import { fetchProducts, addToCart } from "@/features/products/productSlice";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { addToCart, fetchProducts } from "@/features/products/productSlice";
+import { toast } from "sonner";
 
 const Home = () => {
+ 
+  const { items, loading } = useSelector((state) => state.product); 
   const dispatch = useDispatch();
-  const { items, loading, error } = useSelector(state => state.app);
+
+  useEffect(() => {
+    dispatch(fetchProducts());
+  }, [dispatch]);
+
+  // --- Skeleton Loading UI ---
+  const SkeletonLoader = () => (
+    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 p-6">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+        <Card key={n} className="border-none shadow-md overflow-hidden">
+          <CardHeader className="p-4 flex justify-center items-center">
+            <Skeleton className="h-40 w-full rounded-xl bg-slate-200" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Skeleton className="h-4 w-3/4 bg-slate-200" />
+            <Skeleton className="h-6 w-1/4 bg-slate-200" />
+          </CardContent>
+          <CardFooter>
+            <Skeleton className="h-10 w-full bg-slate-200" />
+          </CardFooter>
+        </Card>
+      ))}
+    </div>
+  );
+  const handleAddToCart = (product) => {
+  dispatch(addToCart(product));
   
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState("All");
-
-  const categories = ["All", "electronics", "jewelery", "men's clothing", "women's clothing"];
-
-  // --- Filter Logic ---
-  const filteredProducts = items.filter(item => {
-    const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === "All" || item.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+  // सुंदर पॉप-अप मैसेज
+  toast.success(`${product.title.slice(0, 20)}...`, {
+    description: "सफलतापूर्वक कार्ट में जोड़ दिया गया है ✅",
   });
-  // Loading and Error States
-  if (loading) return (
-    <div style={{ padding: '20px', textAlign: 'center' }}>
-      <h1>Loading OmniCommerce Store...</h1>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' }}>
-        {[1, 2, 3, 4, 5, 6, 7, 8].map(n => <div key={n} className="skeleton-card" style={{height:'300px', background:'#eee'}}></div>)}
-      </div>
-    </div>
-  );
-
-  if (error) return <h2 style={{ color: 'red', textAlign: 'center' }}>{error}</h2>;
-  return (
-    <div style={{ padding: '20px' }}>
-      {/* 1. Search & Filter Section */}
-      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-        <input 
-          type="text" 
-          placeholder="Search items..."
-          value={searchTerm} 
-          onChange={(e) => setSearchTerm(e.target.value)}
-          style={{ padding: '12px', width: '350px', borderRadius: '25px', border: '1px solid #ddd', marginBottom: '15px', outline: 'none' }}
-        />
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {categories.map(cat => (
-            <button 
-              key={cat} 
-              onClick={() => setSelectedCategory(cat)}
-              style={{
-                padding: '8px 20px',
-                backgroundColor: selectedCategory === cat ? '#2c3e50' : '#f0f0f0',
-                color: selectedCategory === cat ? '#fff' : '#333',
-                border: 'none', borderRadius: '20px', cursor: 'pointer', transition: '0.3s'
-              }}
-            >
-              {cat.toUpperCase()}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. Product Grid */}
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', 
-        gap: '25px' 
-      }}>
-        {filteredProducts.map(product => (
-          <div key={product.id} className="product-card" style={styles.card}>
-            {/* इमेज पर क्लिक करने से Product Details पेज खुलेगा */}
-            <Link to={`/product/${product.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <img src={product.image} alt={product.title} style={styles.image} />
-              <h3 style={styles.title}>{product.title.slice(0, 35)}...</h3>
-            </Link>
-            
-            <p style={styles.price}>₹{(product.price * 80).toFixed(0)}</p>
-            
-            <button 
-              onClick={() => dispatch(addToCart(product))}
-              style={styles.addButton}
-            >
-              Add to Cart 🛒
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 };
 
-// --- Styles ---
-const styles = {
-  card: {
-    border: '1px solid #eee',
-    borderRadius: '15px',
-    padding: '20px',
-    textAlign: 'center',
-    backgroundColor: '#fff',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-    transition: 'transform 0.2s',
-  },
-  image: { width: '100%', height: '150px', objectFit: 'contain', marginBottom: '15px' },
-  title: { fontSize: '15px', height: '45px', overflow: 'hidden', margin: '10px 0' },
-  price: { fontSize: '18px', fontWeight: 'bold', color: '#27ae60', margin: '10px 0' },
-  addButton: {
-    backgroundColor: '#3498db',
-    color: 'white',
-    border: 'none',
-    padding: '10px 20px',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    width: '100%',
-    fontWeight: 'bold'
-  }
+  if (loading) return <SkeletonLoader />;
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 p-6">
+      {items.map((product) => (
+        <Card key={product.id} className="hover:shadow-2xl transition-all duration-300 border-none shadow-md group">
+          {/* इमेज पर क्लिक करने से Product Details पेज खुलेगा */}
+          <Link to={`/product/${product.id}`}>
+            <CardHeader className="flex items-center justify-center p-4 bg-white">
+              <img 
+                src={product.image} 
+                alt={product.title} 
+                className="h-40 object-contain group-hover:scale-110 transition-transform duration-300" 
+              />
+            </CardHeader>
+          </Link>
+
+          <CardContent>
+            <Link to={`/product/${product.id}`}>
+              <CardTitle className="text-sm line-clamp-1 hover:text-blue-600 cursor-pointer">
+                {product.title}
+              </CardTitle>
+            </Link>
+            <p className="text-lg font-bold mt-2 text-slate-900">
+              ₹{(product.price * 80).toFixed(0)}
+            </p>
+          </CardContent>
+
+          <CardFooter>
+            <Button 
+              onClick={()=>handleAddToCart(product)} 
+              className="w-full bg-[#FFD814] hover:bg-[#F7CA00] text-black font-semibold rounded-lg shadow-sm"
+            >
+              Add to Cart
+            </Button>
+     
+
+          </CardFooter>
+        </Card>
+      ))}
+    </div>
+  );
 };
 
 export default Home;
